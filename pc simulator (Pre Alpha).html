@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Собери свой ПК — Игра</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --panel: #131c31;
+      --card: #1e293b;
+      --card-hover: #273549;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --bad: #ef4444;
+      --accent: #38bdf8;
+      --border: rgba(148, 163, 184, 0.16);
+    }
+    * { box-sizing: border-box; font-family: "Inter", system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top, #172554 0%, var(--bg) 52%);
+      color: var(--text);
+      padding: 24px 16px 48px;
+    }
+    .wrap { max-width: 1160px; margin: 0 auto; }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    h1 { margin: 0; font-size: 30px; letter-spacing: -0.02em; }
+    .sub { margin: 6px 0 0; color: var(--muted); font-size: 15px; }
+    .pill-hint {
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      color: #bae6fd;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 13px;
+    }
+
+    .hud {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .stat {
+      background: rgba(19, 28, 49, 0.9);
+      padding: 15px 18px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+    }
+    .stat small { color: var(--muted); display: block; font-size: 12px; margin-bottom: 4px; }
+    .stat strong { font-size: 22px; display: block; }
+    .stat .subline { font-size: 12px; color: var(--muted); margin-top: 4px; }
+    .over { color: var(--bad) !important; }
+    .good { color: var(--ok) !important; }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 18px;
+      align-items: start;
+    }
+    @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+
+    .panel {
+      background: rgba(19, 28, 49, 0.92);
+      border-radius: 20px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.25);
+    }
+    .group-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 22px 0 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .group-title:first-child { margin-top: 0; }
+
+    .slot {
+      background: rgba(30, 41, 59, 0.55);
+      border: 1px solid rgba(148, 163, 184, 0.12);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+    }
+    .slot-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 7px;
+    }
+    .slot label { font-weight: 600; font-size: 14px; }
+    .slot-note { font-size: 12px; color: var(--muted); }
+
+    select {
+      width: 100%;
+      padding: 11px 12px;
+      border-radius: 11px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: var(--card);
+      color: var(--text);
+      font-size: 14px;
+      cursor: pointer;
+    }
+    select:hover { background: var(--card-hover); }
+
+    .sticky-side { position: sticky; top: 18px; }
+    @media (max-width: 900px) { .sticky-side { position: static; } }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      background: var(--card);
+    }
+    .setup-preview {
+      background: rgba(11, 17, 32, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 13px;
+      line-height: 1.55;
+      color: #cbd5e1;
+    }
+    .setup-preview b { color: var(--text); }
+
+    button {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 12px;
+      border: none;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: transform 0.06s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.99); }
+    button:disabled { opacity: 0.42; cursor: not-allowed; }
+    .btn-primary { background: var(--accent); color: #041824; }
+    .btn-mine { background: #16a34a; color: #f0fdf4; }
+    .btn-mine.active { background: #dc2626; color: #fef2f2; }
+    .btn-ghost {
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .mine-box {
+      margin-top: 14px;
+      padding: 14px;
+      border-radius: 14px;
+      background: rgba(11, 17, 32, 0.78);
+      border: 1px solid rgba(34, 197, 94, 0.25);
+      display: none;
+    }
+    .mine-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .mine-cell {
+      background: rgba(30, 41, 59, 0.6);
+      padding: 9px 11px;
+      border-radius: 10px;
+    }
+    .mine-cell span { color: var(--muted); display: block; font-size: 11px; }
+    .mine-cell strong { font-size: 15px; }
+    .bar {
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.1);
+      overflow: hidden;
+      margin-top: 6px;
+    }
+    .bar > i {
+      display: block;
+      height: 100%;
+      width: 0%;
+      background: var(--ok);
+      transition: width 0.25s ease, background 0.25s ease;
+    }
+
+    .log { list-style: none; padding: 0; margin: 14px 0 0; }
+    .log li {
+      padding: 10px 13px;
+      border-radius: 12px;
+      margin-bottom: 8px;
+      font-size: 13.5px;
+      line-height: 1.45;
+      background: rgba(30, 41, 59, 0.65);
+    }
+    .ok { border-left: 4px solid var(--ok); }
+    .warn { border-left: 4px solid var(--warn); }
+    .bad { border-left: 4px solid var(--bad); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div>
+        <h1>Собери свой ПК</h1>
+        <p class="sub">Подбери железо, не промахнись с охлаждением, докупи экран и проверь, на что способна машина.</p>
+      </div>
+      <div class="pill-hint">Совет: слабый кулер не запретит запуск, но уронит FPS</div>
+    </header>
+
+    <div class="hud">
+      <div class="stat">
+        <small>На руках</small>
+        <strong id="budget">$3 500</strong>
+        <div class="subline" id="budgetHint">Хватит на хороший сетап</div>
+      </div>
+      <div class="stat">
+        <small>Корзина</small>
+        <strong id="cost">$0</strong>
+        <div class="subline" id="leftover">Останется: $3 500</div>
+      </div>
+      <div class="stat">
+        <small>Аппетит по питанию</small>
+        <strong id="power">0 Вт</strong>
+        <div class="subline" id="powerHint">Выбери блок питания и экран</div>
+      </div>
+      <div class="stat">
+        <small>Картинка в играх</small>
+        <strong id="fps">—</strong>
+        <div class="subline" id="fpsHint">Собери базу, чтобы увидеть прогноз</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel" id="slots"></div>
+
+      <div class="panel sticky-side">
+        <div class="status-row">
+          <span id="status" class="badge">Ждём сборку</span>
+          <span id="tempBadge" class="slot-note">CPU ~40°C</span>
+        </div>
+
+        <div class="setup-preview" id="preview">
+          Пока пусто. Начни с процессора и материнской платы — дальше будет проще.
+        </div>
+
+        <button id="bootBtn" class="btn-primary">Включить и проверить сборку</button>
+        <button id="mineBtn" class="btn-mine" disabled>Запустить ферму (майнинг)</button>
+        <button id="resetBtn" class="btn-ghost">Начать заново</button>
+
+        <div id="mineStats" class="mine-box">
+          <div class="mine-grid">
+            <div class="mine-cell">
+              <span>Скорость фермы</span>
+              <strong id="hashrate">0 MH/s</strong>
+            </div>
+            <div class="mine-cell">
+              <span>Намайнено в кассу</span>
+              <strong id="mined" class="good">$0.00</strong>
+            </div>
+            <div class="mine-cell">
+              <span>Температура видеокарты</span>
+              <strong id="gpuTemp">35°C</strong>
+            </div>
+            <div class="mine-cell">
+              <span>Износ видеокарты</span>
+              <strong id="gpuWear">0%</strong>
+              <div class="bar"><i id="wearBar"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <ul class="log" id="log"></ul>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let BUDGET = 3500;
+
+    const GROUPS = [
+      { title: "1. Сердце компьютера", keys: ["cpu", "mobo", "ram", "gpu", "ssd", "cooler", "psu"] },
+      { title: "2. Мониторы и телевизоры", keys: ["display", "secondaryDisplay"] },
+      { title: "3. Уют и управление", keys: ["keyboard", "mouse", "audio", "desk"] }
+    ];
+
+    const PARTS = {
+      cpu: [
+        { id: "r5-5600", name: "Ryzen 5 5600", price: 130, socket: "AM4", tdp: 65, score: 58, note: "Надёжный бюджет" },
+        { id: "i3-12100f", name: "Core i3-12100F", price: 100, socket: "LGA1700", tdp: 58, score: 50, note: "Для старта" },
+        { id: "r5-7600", name: "Ryzen 5 7600", price: 220, socket: "AM5", tdp: 65, score: 75, note: "Золотая середина" },
+        { id: "i5-13400f", name: "Core i5-13400F", price: 200, socket: "LGA1700", tdp: 65, score: 70, note: "Тихий и бодрый" },
+        { id: "i5-14600k", name: "Core i5-14600K", price: 310, socket: "LGA1700", tdp: 125, score: 86, note: "Любит хороший кулер" },
+        { id: "r7-7800x3d", name: "Ryzen 7 7800X3D", price: 420, socket: "AM5", tdp: 120, score: 98, note: "Король игр" },
+        { id: "r9-7950x3d", name: "Ryzen 9 7950X3D", price: 620, socket: "AM5", tdp: 120, score: 105, note: "Игры + монтаж" },
+        { id: "i9-14900k", name: "Core i9-14900K", price: 580, socket: "LGA1700", tdp: 253, score: 104, note: "Настоящая печка" }
+      ],
+      mobo: [
+        { id: "b550m", name: "B550M (AM4, DDR4)", price: 100, socket: "AM4", ram: "DDR4", score: 10, note: "Под DDR4" },
+        { id: "b650", name: "B650 ATX (AM5, DDR5)", price: 180, socket: "AM5", ram: "DDR5", score: 20, note: "Под DDR5" },
+        { id: "x670e", name: "X670E ATX (AM5, DDR5)", price: 320, socket: "AM5", ram: "DDR5", score: 28, note: "Максимум портов" },
+        { id: "b760-d4", name: "B760M (LGA1700, DDR4)", price: 140, socket: "LGA1700", ram: "DDR4", score: 15, note: "Эконом-вариант" },
+        { id: "z790-d5", name: "Z790 ATX (LGA1700, DDR5)", price: 260, socket: "LGA1700", ram: "DDR5", score: 25, note: "Под разгон" }
+      ],
+      ram: [
+        { id: "16-d4", name: "16 ГБ DDR4-3200", price: 50, ram: "DDR4", score: 12, note: "Минимум для игр" },
+        { id: "32-d4", name: "32 ГБ DDR4-3600", price: 85, ram: "DDR4", score: 18, note: "С запасом" },
+        { id: "16-d5", name: "16 ГБ DDR5-5200", price: 70, ram: "DDR5", score: 18, note: "Базовый DDR5" },
+        { id: "32-d5", name: "32 ГБ DDR5-6000", price: 125, ram: "DDR5", score: 26, note: "Оптимально" },
+        { id: "64-d5", name: "64 ГБ DDR5-6400", price: 240, ram: "DDR5", score: 34, note: "Для тяжёлых задач" }
+      ],
+      gpu: [
+        { id: "rx6600", name: "RX 6600 8 ГБ", price: 200, tdp: 132, score: 45, hash: 29, note: "Full HD без лишнего" },
+        { id: "rtx4060", name: "RTX 4060 8 ГБ", price: 300, tdp: 115, score: 65, hash: 34, note: "DLSS и низкий нагрев" },
+        { id: "rx7700xt", name: "RX 7700 XT 12 ГБ", price: 420, tdp: 245, score: 78, hash: 48, note: "Уверенный 2K" },
+        { id: "rx7800xt", name: "RX 7800 XT 16 ГБ", price: 500, tdp: 263, score: 88, hash: 56, note: "Много памяти" },
+        { id: "rtx4070s", name: "RTX 4070 Super 12 ГБ", price: 600, tdp: 220, score: 94, hash: 62, note: "Хит для 1440p" },
+        { id: "rtx4070ti", name: "RTX 4070 Ti Super 16 ГБ", price: 800, tdp: 285, score: 112, hash: 74, note: "Почти флагман" },
+        { id: "rx7900xtx", name: "RX 7900 XTX 24 ГБ", price: 950, tdp: 355, score: 125, hash: 85, note: "Грубая мощь" },
+        { id: "rtx4080s", name: "RTX 4080 Super 16 ГБ", price: 1000, tdp: 320, score: 130, hash: 92, note: "4K без компромиссов" },
+        { id: "rtx4090", name: "RTX 4090 24 ГБ", price: 1700, tdp: 450, score: 165, hash: 135, note: "Абсолютный топ" }
+      ],
+      ssd: [
+        { id: "ssd-500", name: "SSD 500 ГБ (SATA)", price: 40, score: 4, note: "Хватит на пару игр" },
+        { id: "nvme-1tb", name: "NVMe 1 ТБ", price: 75, score: 10, note: "Быстрая загрузка" },
+        { id: "nvme-2tb", name: "NVMe 2 ТБ Pro", price: 145, score: 15, note: "Комфортный объём" },
+        { id: "nvme-4tb", name: "NVMe 4 ТБ Gen5", price: 320, score: 22, note: "Огромная библиотека" }
+      ],
+      cooler: [
+        { id: "box", name: "Простой кулер из коробки", price: 15, maxTdp: 70, score: 2, note: "Только для слабых CPU" },
+        { id: "tower", name: "Башня 120 мм", price: 45, maxTdp: 150, score: 8, note: "Надёжный воздух" },
+        { id: "aio240", name: "Водянка 240 мм", price: 110, maxTdp: 220, score: 12, note: "Тише под нагрузкой" },
+        { id: "aio360", name: "Водянка 360 мм", price: 170, maxTdp: 300, score: 16, note: "Справится с топом" }
+      ],
+      psu: [
+        { id: "psu450", name: "Блок 450 Вт", price: 45, watts: 450, score: 2, note: "Офис и минимум" },
+        { id: "psu550", name: "Блок 550 Вт Bronze", price: 65, watts: 550, score: 5, note: "База" },
+        { id: "psu650", name: "Блок 650 Вт Bronze", price: 85, watts: 650, score: 8, note: "Для средних карт" },
+        { id: "psu750", name: "Блок 750 Вт Gold", price: 110, watts: 750, score: 10, note: "Хороший запас" },
+        { id: "psu850", name: "Блок 850 Вт Gold", price: 140, watts: 850, score: 15, note: "Под мощный ПК" },
+        { id: "psu1000", name: "Блок 1000 Вт Platinum", price: 210, watts: 1000, score: 20, note: "Под RTX 4090" }
+      ],
+      display: [
+        { id: "mon-1080-75", name: "Монитор 24\" Full HD, 75 Гц", price: 120, hz: 75, scale: 1.15, tdp: 25, score: 5, note: "Простой экран" },
+        { id: "mon-1080-165", name: "Монитор 24\" Full HD, 165 Гц", price: 210, hz: 165, scale: 1.1, tdp: 30, score: 10, note: "Для шутеров" },
+        { id: "mon-1440-180", name: "Монитор 27\" 2K, 180 Гц", price: 340, hz: 180, scale: 0.85, tdp: 40, score: 16, note: "Чётко и плавно" },
+        { id: "mon-4k-144", name: "Монитор 32\" 4K Mini-LED, 144 Гц", price: 780, hz: 144, scale: 0.55, tdp: 65, score: 24, note: "Тяжёлый для видеокарты" },
+        { id: "tv-55-60", name: "Телевизор 55\" 4K QLED, 60 Гц", price: 520, hz: 60, scale: 0.58, tdp: 110, score: 14, note: "С дивана, но 60 Гц" },
+        { id: "tv-65-120", name: "Телевизор 65\" 4K OLED, 120 Гц", price: 1350, hz: 120, scale: 0.55, tdp: 165, score: 26, note: "Кинотеатр дома" }
+      ],
+      secondaryDisplay: [
+        { id: "none", name: "Без второго экрана", price: 0, tdp: 0, score: 0, note: "Только основной" },
+        { id: "mon-side", name: "Второй монитор 24\" (под чат/стрим)", price: 110, tdp: 22, score: 4, note: "Удобно для стримов" },
+        { id: "tv-wall", name: "Телевизор 43\" на стену", price: 330, tdp: 80, score: 8, note: "Для фильмов" }
+      ],
+      keyboard: [
+        { id: "kb-mem", name: "Обычная мембранка", price: 25, score: 1, note: "Тихо и дёшево" },
+        { id: "kb-mech", name: "Механика TKL", price: 95, score: 5, note: "Приятный отклик" },
+        { id: "kb-hall", name: "Магнитная клавиатура", price: 180, score: 9, note: "Для киберспорта" }
+      ],
+      mouse: [
+        { id: "m-off", name: "Офисная мышь", price: 15, score: 1, note: "Просто курсор" },
+        { id: "m-wire", name: "Игровая проводная", price: 65, score: 5, note: "Точный сенсор" },
+        { id: "m-wl", name: "Лёгкая беспроводная", price: 140, score: 8, note: "Никаких проводов" }
+      ],
+      audio: [
+        { id: "au-head", name: "Обычные наушники", price: 60, score: 3, note: "Базовый звук" },
+        { id: "au-dac", name: "Студийные уши + ЦАП", price: 220, score: 8, note: "Чистая сцена" },
+        { id: "au-sp", name: "Колонки + микрофон на стойке", price: 290, score: 10, note: "И звук, и голос" }
+      ],
+      desk: [
+        { id: "d-basic", name: "Обычный стол", price: 90, score: 2, note: "Классика" },
+        { id: "d-lift", name: "Стол с подъёмом + большой коврик", price: 360, score: 7, note: "Спина скажет спасибо" }
+      ]
+    };
+
+    const LABELS = {
+      cpu: "Процессор",
+      mobo: "Материнская плата",
+      ram: "Оперативная память",
+      gpu: "Видеокарта",
+      ssd: "Накопитель",
+      cooler: "Охлаждение процессора",
+      psu: "Блок питания",
+      display: "Главный экран",
+      secondaryDisplay: "Второй экран",
+      keyboard: "Клавиатура",
+      mouse: "Мышь",
+      audio: "Звук и микрофон",
+      desk: "Стол и коврик"
+    };
+
+    const REQUIRED_KEYS = Object.keys(PARTS).filter(k => k !== "secondaryDisplay");
+    const state = Object.fromEntries(Object.keys(PARTS).map(k => [k, null]));
+    state.secondaryDisplay = PARTS.secondaryDisplay[0];
+
+    let miningTimer = null;
+    let minedTotal = 0;
+    let gpuWear = 0;
+    let gpuTemp = 35;
+
+    const slotsEl = document.getElementById("slots");
+    const logEl = document.getElementById("log");
+    const statusEl = document.getElementById("status");
+    const tempBadgeEl = document.getElementById("tempBadge");
+    const previewEl = document.getElementById("preview");
+    const mineBtn = document.getElementById("mineBtn");
+    const mineStats = document.getElementById("mineStats");
+
+    const fmtMoney = n => `$${Math.round(n).toLocaleString("ru-RU")}`;
+
+    function renderSlots() {
+      slotsEl.innerHTML = "";
+      for (const group of GROUPS) {
+        const gTitle = document.createElement("div");
+        gTitle.className = "group-title";
+        gTitle.textContent = group.title;
+        slotsEl.appendChild(gTitle);
+
+        for (const key of group.keys) {
+          const div = document.createElement("div");
+          div.className = "slot";
+
+          const top = document.createElement("div");
+          top.className = "slot-top";
+
+          const label = document.createElement("label");
+          label.textContent = LABELS[key];
+
+          const note = document.createElement("span");
+          note.className = "slot-note";
+          note.textContent = state[key]?.note || (key === "secondaryDisplay" ? "Необязательно" : "Не выбрано");
+
+          top.append(label, note);
+
+          const select = document.createElement("select");
+          select.innerHTML =
+            (key === "secondaryDisplay" ? "" : `<option value="">— Выбрать —</option>`) +
+            PARTS[key].map(item =>
+              `<option value="${item.id}">${item.name} · ${item.price === 0 ? "0 $" : fmtMoney(item.price)}</option>`
+            ).join("");
+          select.value = state[key]?.id || "";
+          select.addEventListener("change", () => {
+            stopMining();
+            if (key === "gpu") gpuWear = 0;
+            state[key] = PARTS[key].find(i => i.id === select.value) || null;
+            note.textContent = state[key]?.note || "Не выбрано";
+            mineBtn.disabled = true;
+            updateHUD();
+          });
+
+          div.append(top, select);
+          slotsEl.appendChild(div);
+        }
+      }
+    }
+
+    function updatePreview() {
+      const cpu = state.cpu?.name || "без CPU";
+      const gpu = state.gpu?.name || "без видеокарты";
+      const disp = state.display?.name || "без экрана";
+      const extra = state.secondaryDisplay && state.secondaryDisplay.id !== "none"
+        ? ` + ${state.secondaryDisplay.name}`
+        : "";
+      previewEl.innerHTML =
+        `<b>Коробка:</b> ${cpu} и ${gpu}<br>` +
+        `<b>Экран:</b> ${disp}${extra}`;
+    }
+
+    function updateHUD() {
+      const items = Object.values(state).filter(Boolean);
+      const cost = items.reduce((s, i) => s + i.price, 0);
+      const pcTdp = (state.cpu?.tdp || 0) + (state.gpu?.tdp || 0) + 60;
+      const dispTdp = (state.display?.tdp || 0) + (state.secondaryDisplay?.tdp || 0);
+      const score = items.reduce((s, i) => s + i.score, 0);
+
+      const hasAllRequired = REQUIRED_KEYS.every(k => Boolean(state[k]));
+      const scale = state.display?.scale || 0.85;
+      const hz = state.display?.hz || 60;
+
+      let rawFps = hasAllRequired ? Math.round(score * 0.78 * scale) : 0;
+      let cpuTemp = 40;
+      let throttleFactor = 1;
+
+      if (state.cpu && state.cooler) {
+        const ratio = state.cpu.tdp / state.cooler.maxTdp;
+        cpuTemp = Math.round(40 + ratio * 52);
+        if (cpuTemp > 85) {
+          throttleFactor = Math.max(0.45, 1 - (cpuTemp - 85) * 0.015);
+          rawFps = Math.round(rawFps * throttleFactor);
+        }
+      }
+
+      const shownFps = hasAllRequired ? Math.min(rawFps, hz) : 0;
+      const diff = BUDGET - cost;
+
+      const budgetEl = document.getElementById("budget");
+      const costEl = document.getElementById("cost");
+      budgetEl.textContent = fmtMoney(BUDGET);
+      costEl.textContent = fmtMoney(cost);
+      costEl.className = diff < 0 ? "over" : "";
+
+      document.getElementById("leftover").textContent =
+        diff >= 0 ? `Останется: ${fmtMoney(diff)}` : `Перебор: ${fmtMoney(Math.abs(diff))}`;
+      document.getElementById("budgetHint").textContent =
+        diff >= 0 ? "В рамках бюджета" : "Нужно что-то удешевить или намайнить";
+
+      document.getElementById("power").textContent = `${pcTdp} Вт`;
+      document.getElementById("powerHint").textContent =
+        dispTdp > 0 ? `Ещё ~${dispTdp} Вт тянут экраны` : "Выбери блок питания и экран";
+
+      document.getElementById("fps").textContent = hasAllRequired ? `${shownFps} кадр/с` : "—";
+      document.getElementById("fpsHint").textContent = hasAllRequired
+        ? `Железо тянет ~${rawFps}, экран отдаёт до ${hz} Гц`
+        : "Собери базу, чтобы увидеть прогноз";
+
+      tempBadgeEl.textContent = `CPU ~${cpuTemp}°C` + (cpuTemp > 85 ? " · троттлинг" : "");
+      tempBadgeEl.style.color = cpuTemp > 85 ? "var(--warn)" : "var(--muted)";
+
+      updatePreview();
+      return { cost, pcTdp, dispTdp, rawFps, shownFps, hz, cpuTemp, throttleFactor, hasAllRequired };
+    }
+
+    function addLog(text, type = "ok") {
+      const li = document.createElement("li");
+      li.className = type;
+      li.textContent = text;
+      logEl.appendChild(li);
+    }
+
+    function stopMining() {
+      if (miningTimer) {
+        clearInterval(miningTimer);
+        miningTimer = null;
+        mineBtn.textContent = "Запустить ферму (майнинг)";
+        mineBtn.classList.remove("active");
+      }
+    }
+
+    mineBtn.addEventListener("click", () => {
+      if (miningTimer) {
+        stopMining();
+        addLog("Ферму остановили. Можно спокойно играть.", "warn");
+        return;
+      }
+      if (gpuWear >= 100) {
+        addLog("Видеокарта уже не жилец — поменяй её в списке.", "bad");
+        return;
+      }
+
+      mineStats.style.display = "block";
+      mineBtn.textContent = "Остановить ферму";
+      mineBtn.classList.add("active");
+      addLog(`Ферма пошла: ${state.gpu.name} считает блоки и греется.`, "ok");
+
+      miningTimer = setInterval(() => {
+        const targetTemp = 58 + (state.gpu.tdp / 450) * 34;
+        gpuTemp = Math.min(98, gpuTemp + (targetTemp - gpuTemp) * 0.2 + Math.random() * 1.5);
+
+        let hash = state.gpu.hash;
+        const throttling = gpuTemp > 83;
+        if (throttling) {
+          hash = Math.round(hash * Math.max(0.5, 1 - (gpuTemp - 83) * 0.03));
+        }
+
+        gpuWear = Math.min(100, gpuWear + (gpuTemp > 85 ? 1.8 : 0.4));
+        const earn = hash * 0.08;
+        minedTotal += earn;
+        BUDGET += earn;
+
+        document.getElementById("hashrate").textContent = `${hash} MH/s` + (throttling ? " ↓" : "");
+        document.getElementById("gpuTemp").textContent = `${gpuTemp.toFixed(0)}°C`;
+        document.getElementById("gpuWear").textContent = `${gpuWear.toFixed(1)}%`;
+        document.getElementById("wearBar").style.width = `${gpuWear}%`;
+        document.getElementById("wearBar").style.background =
+          gpuWear > 75 ? "var(--bad)" : gpuWear > 40 ? "var(--warn)" : "var(--ok)";
+        document.getElementById("mined").textContent = `+$${minedTotal.toFixed(2)}`;
+        document.getElementById("budget").textContent = fmtMoney(BUDGET);
+
+        if (gpuWear >= 100) {
+          stopMining();
+          statusEl.textContent = "Видеокарта сгорела";
+          statusEl.style.background = "#991b1b";
+          addLog("Всё, приехали: карта перегрелась и вышла из строя.", "bad");
+        }
+      }, 600);
+    });
+
+    document.getElementById("bootBtn").addEventListener("click", () => {
+      stopMining();
+      logEl.innerHTML = "";
+      const { cost, pcTdp, rawFps, shownFps, hz, cpuTemp, throttleFactor, hasAllRequired } = updateHUD();
+      const missing = REQUIRED_KEYS.filter(k => !state[k]);
+
+      if (!hasAllRequired) {
+        statusEl.textContent = "Не хватает деталей";
+        statusEl.style.background = "#b45309";
+        addLog("Дособери: " + missing.map(k => LABELS[k]).join(", ") + ".", "warn");
+        return;
+      }
+
+      let errors = 0;
+      if (cost > BUDGET) {
+        addLog(`Не хватает денег: перебор ${fmtMoney(cost - BUDGET)}.`, "bad");
+        errors++;
+      } else {
+        addLog(`По деньгам проходим — в остатке ${fmtMoney(BUDGET - cost)}.`, "ok");
+      }
+
+      if (state.cpu.socket !== state.mobo.socket) {
+        addLog(`Процессор и плата не подружатся: сокеты ${state.cpu.socket} и ${state.mobo.socket}.`, "bad");
+        errors++;
+      } else {
+        addLog(`Процессор и плата совместимы (${state.cpu.socket}).`, "ok");
+      }
+
+      if (state.mobo.ram !== state.ram.ram) {
+        addLog(`Память не встанет: плата ждёт ${state.mobo.ram}, а выбрана ${state.ram.ram}.`, "bad");
+        errors++;
+      } else {
+        addLog(`Память подходит (${state.ram.ram}).`, "ok");
+      }
+
+      if (state.cooler.maxTdp < state.cpu.tdp) {
+        addLog(`Кулер слабоват (${state.cooler.maxTdp} Вт против ${state.cpu.tdp} Вт у CPU) — запуск заблокирован.`, "bad");
+        errors++;
+      } else {
+        addLog(`Охлаждение справляется (запас ${state.cooler.maxTdp - state.cpu.tdp} Вт).`, "ok");
+      }
+
+      if (state.psu.watts < pcTdp) {
+        addLog(`Блок питания не вытянет: нужно ~${pcTdp} Вт, а есть ${state.psu.watts} Вт.`, "bad");
+        errors++;
+      } else if (state.psu.watts < pcTdp * 1.2) {
+        addLog("Блок питания работает почти на пределе — лучше взять побольше.", "warn");
+      } else {
+        addLog("Питание с нормальным запасом.", "ok");
+      }
+
+      if (cpuTemp > 85) {
+        const loss = Math.round((1 - throttleFactor) * 100);
+        addLog(`Троттлинг: процессор греется до ${cpuTemp}°C и режет скорость примерно на ${loss}%.`, "warn");
+      } else {
+        addLog(`Температура процессора в норме (~${cpuTemp}°C).`, "ok");
+      }
+
+      if (rawFps > hz) {
+        addLog(`Экран режет плавность: ПК может ~${rawFps} кадр/с, но ${state.display.name} показывает максимум ${hz} Гц.`, "warn");
+      }
+
+      if (errors === 0) {
+        statusEl.textContent = cpuTemp > 85 ? "Запустилось, но греется" : "Всё работает";
+        statusEl.style.background = cpuTemp > 85 ? "#b45309" : "#15803d";
+        addLog(`Готово к работе: на экране увидишь до ${shownFps} кадр/с.`, "ok");
+        mineBtn.disabled = false;
+      } else {
+        statusEl.textContent = "Не стартует";
+        statusEl.style.background = "#991b1b";
+        mineBtn.disabled = true;
+      }
+    });
+
+    document.getElementById("resetBtn").addEventListener("click", () => {
+      stopMining();
+      for (const k of Object.keys(state)) state[k] = null;
+      state.secondaryDisplay = PARTS.secondaryDisplay[0];
+      gpuWear = 0;
+      gpuTemp = 35;
+      minedTotal = 0;
+      logEl.innerHTML = "";
+      mineStats.style.display = "none";
+      mineBtn.disabled = true;
+      statusEl.textContent = "Ждём сборку";
+      statusEl.style.background = "#1e293b";
+      renderSlots();
+      updateHUD();
+    });
+
+    renderSlots();
+    updateHUD();
+  </script>
+</body>
+</html>
